@@ -1,161 +1,64 @@
-# Online-voting-system-
-One person one vote 
-Step1 
+# Online Voting System with Biometric Authentication
 
-CREATE TABLE voters (
-  voter_id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100),
-  aadhaar VARCHAR(12) UNIQUE,
-  fingerprint_id VARCHAR(100) UNIQUE,
-  has_voted BOOLEAN DEFAULT FALSE
-);
+One Person, One Vote - Safe, Fast and Transparent Voting System.
 
-CREATE TABLE candidates (
-  candidate_id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100),
-  party VARCHAR(100),
-  votes INT DEFAULT 0
-);
+This project is an Online Voting System where voters can vote online
+after biometric fingerprint verification. It prevents fake voting
+and double voting.
 
-INSERT INTO candidates (name, party) VALUES ('Rahul Sharma', 'Party A'), ('Priya Singh', 'Party B');
+## Features
+- Voter Registration with Biometric
+- Fingerprint Authentication for Login
+- One Person Can Vote Only One Time
+- Admin Can Add Candidates and Manage Election
+- Voters Can View Candidates and Vote Online
+- Live Result Counting
+- Secure and Transparent Voting
 
-CREATE TABLE votes (
-  vote_id INT AUTO_INCREMENT PRIMARY KEY,
-  voter_id INT,
-  candidate_id INT
-);
-STEP 2: File 1 - http://DBConnection.java
-import java.sql.*;
-public class DBConnection {
-    public static Connection getConnection() {
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            return DriverManager.getConnection(
-                "jdbc:mysql://localhost:3306/voting_db", "root", "");
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-}
-STEP 3: File 2 - http://VoterRegistration.java
-import javax.swing.*;
-import java.awt.event.*;
-import java.sql.*;
+## How It Works
+1. Voter Registers with Name, Voter ID and Fingerprint
+2. Voter Logs In with Fingerprint Verification
+3. Voter Selects Candidate and Submits Vote
+4. System Checks - Already Voted or Not
+5. Vote is Saved Securely
+6. Admin Can View Live Results
 
-public class VoterRegistration extends JFrame {
-    JTextField nameField, aadhaarField, fingerField;
+## Technologies Used
+- Frontend: HTML, CSS, JavaScript
+- Backend: PHP / Node.js
+- Database: MySQL
+- Biometric: Fingerprint Scanner
+- Tools: VS Code, XAMPP
 
-    VoterRegistration() {
-        setTitle("Voter Registration - Biometric");
-        setSize(400, 300);
-        setLayout(null);
+## Project Structure
+- index.html - Home Page
+- register.html - Voter Registration
+- login.html - Voter Login with Biometric
+- vote.html - Voting Page
+- admin/ - Admin Dashboard
+- database.sql - Database Tables
+- README.md - Project Details
 
-        JLabel l1 = new JLabel("Name:"); l1.setBounds(30,30,100,30); add(l1);
-        nameField = new JTextField(); nameField.setBounds(150,30,200,30); add(nameField);
+## How To Run
+1. Download or Clone this Project
+2. Copy Project Folder to `htdocs` in XAMPP
+3. Start Apache and MySQL in XAMPP
+4. Import `database.sql` in phpMyAdmin
+5. Open Browser and Go To `http://localhost/online-voting-system`
+6. Register as Voter and Vote
 
-        JLabel l2 = new JLabel("Aadhaar No:"); l2.setBounds(30,80,100,30); add(l2);
-        aadhaarField = new JTextField(); aadhaarField.setBounds(150,80,200,30); add(aadhaarField);
+## Database Tables
+- voters - voter_id, name, age, fingerprint_data
+- candidates - candidate_id, name, party, symbol
+- votes - vote_id, voter_id, candidate_id
 
-        JLabel l3 = new JLabel("Fingerprint ID:"); l3.setBounds(30,130,120,30); add(l3);
-        fingerField = new JTextField(); fingerField.setBounds(150,130,200,30); add(fingerField);
+## Security
+- Fingerprint Must Match to Vote
+- One Voter Can Vote Only Once
+- Voter Privacy is Protected
+- Admin Cannot See Who Voted for Whom
 
-        JButton b = new JButton("Register"); b.setBounds(150,190,100,30); add(b);
-
-        b.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                try {
-                    Connection con = DBConnection.getConnection();
-                    String sql = "INSERT INTO voters(name, aadhaar, fingerprint_id) VALUES(?,?,?)";
-                    PreparedStatement ps = con.prepareStatement(sql);
-                    ps.setString(1, nameField.getText());
-                    ps.setString(2, aadhaarField.getText());
-                    ps.setString(3, fingerField.getText());
-                    ps.executeUpdate();
-                    JOptionPane.showMessageDialog(null, "Voter Registered Successfully!");
-                } catch(Exception ex) {
-                    JOptionPane.showMessageDialog(null, "Aadhaar or Fingerprint already exists!");
-                }
-            }
-        });
-        setVisible(true);
-    }
-    public static void main(String[] args) { new VoterRegistration(); }
-}
-STEP 4: File 3 - http://VotingSystem.java (Main Logic)
-import javax.swing.*;
-import java.awt.event.*;
-import java.sql.*;
-
-public class VotingSystem extends JFrame {
-    JTextField fingerField;
-    JComboBox<String> candidateBox;
-
-    VotingSystem() {
-        setTitle("Secure Voting - Biometric Verification");
-        setSize(500, 350);
-        setLayout(null);
-
-        JLabel l1 = new JLabel("Enter Fingerprint ID:"); l1.setBounds(30,30,150,30); add(l1);
-        fingerField = new JTextField(); fingerField.setBounds(200,30,200,30); add(fingerField);
-
-        JLabel l2 = new JLabel("Select Candidate:"); l2.setBounds(30,90,150,30); add(l2);
-        candidateBox = new JComboBox<>(); candidateBox.setBounds(200,90,200,30); add(candidateBox);
-        loadCandidates();
-
-        JButton voteBtn = new JButton("Verify & Vote"); voteBtn.setBounds(150,160,150,40); add(voteBtn);
-
-        voteBtn.addActionListener(e -> castVote());
-        setVisible(true);
-    }
-
-    void loadCandidates() {
-        try {
-            Connection con = DBConnection.getConnection();
-            ResultSet rs = con.createStatement().executeQuery("SELECT * FROM candidates");
-            while(rs.next()) {
-                candidateBox.addItem(rs.getInt("candidate_id") + " - " + rs.getString("name"));
-            }
-        } catch(Exception ex) {}
-    }
-
-    void castVote() {
-        String fingerprint = fingerField.getText();
-        try {
-            Connection con = DBConnection.getConnection();
-            // 1. Biometric Verification
-            PreparedStatement ps = con.prepareStatement("SELECT * FROM voters WHERE fingerprint_id=?");
-            ps.setString(1, fingerprint);
-            ResultSet rs = ps.executeQuery();
-
-            if(!rs.next()) {
-                JOptionPane.showMessageDialog(null, "Biometric Verification Failed! Invalid Fingerprint.");
-                return;
-            }
-            if(rs.getBoolean("has_voted")) {
-                JOptionPane.showMessageDialog(null, "You have already voted!");
-                return;
-            }
-
-            int voterId = rs.getInt("voter_id");
-            int candidateId = Integer.parseInt(candidateBox.getSelectedItem().toString().split(" - ")[0]);
-
-            // 2. Cast Vote
-            con.createStatement().executeUpdate("INSERT INTO votes(voter_id, candidate_id) VALUES("+voterId+","+candidateId+")");
-            con.createStatement().executeUpdate("UPDATE candidates SET votes=votes+1 WHERE candidate_id="+candidateId);
-            con.createStatement().executeUpdate("UPDATE voters SET has_voted=true WHERE voter_id="+voterId);
-
-            JOptionPane.showMessageDialog(null, "Vote Cast Successfully! Thank you.");
-
-        } catch(Exception ex) { ex.printStackTrace(); }
-    }
-    public static void main(String[] args) { new VotingSystem(); }
-}
-STEP 5: How to Run
-
-1. Install MySQL and create tables (Step 1)
-2. Add `mysql-connector-j.jar` to your NetBeans/Eclipse project
-3. First run `VoterRegistration.java` and register 2-3 voters (e.g., Fingerprint IDs: FP101, FP102)
-4. Then run `VotingSystem.java` to vote
-
-*
+## Future Scope
+- Face Recognition + Fingerprint
+- Mobile App Voting
+- Blockchain for Extra Securing 
